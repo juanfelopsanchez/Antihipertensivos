@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Antihipertensivos</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; text-align:center; }
+.container { max-width:650px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+input, button { padding:10px; margin:8px; }
+button { cursor:pointer; border:none; border-radius:6px; background:#4CAF50; color:white; }
+#skip { background:#f39c12; }
+#next { background:#3498db; }
+#timer { font-size:18px; font-weight:bold; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>❤️ Quiz Antihipertensivos</h2>
+
+<div id="start">
+<input id="name" placeholder="Tu nombre">
+<br>
+<button id="startBtn">Iniciar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<p id="timer"></p>
+<p id="question"></p>
+
+<input id="answer" placeholder="Escribe tu respuesta">
+<br>
+
+<button id="submit">Responder</button>
+<button id="skip">No estoy seguro</button>
+
+<p id="feedback"></p>
+<button id="next" style="display:none;">Siguiente</button>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let questions = [
+
+{q:"Sistema hormonal clave en regulación de presión arterial", a:["raas","sistema renina angiotensina aldosterona"]},
+
+{q:"Fármaco que inhibe la enzima convertidora de angiotensina", a:["enalapril","captopril"]},
+
+{q:"Efecto adverso típico de IECA", a:["tos seca"]},
+
+{q:"Fármaco que bloquea receptor AT1 de angiotensina II", a:["losartan","valsartan"]},
+
+{q:"Ventaja de ARA II sobre IECA", a:["no tos"]},
+
+{q:"Diurético tiazídico usado en hipertensión", a:["hidroclorotiazida"]},
+
+{q:"Sitio de acción de tiazidas en nefrona", a:["tubulo distal"]},
+
+{q:"Diurético de asa potente", a:["furosemida"]},
+
+{q:"Sitio de acción de furosemida", a:["asa de henle"]},
+
+{q:"Efecto adverso de diuréticos de asa", a:["hipokalemia"]},
+
+{q:"Bloqueador de canales de calcio dihidropiridínico", a:["amlodipino","nifedipino"]},
+
+{q:"Efecto de calcioantagonistas en músculo liso", a:["vasodilatacion"]},
+
+{q:"Beta bloqueador usado en hipertensión", a:["metoprolol","atenolol"]},
+
+{q:"Efecto de beta bloqueadores en corazón", a:["disminuye frecuencia"]},
+
+{q:"Fármaco que reduce renina por bloqueo beta1", a:["metoprolol"]},
+
+{q:"Antagonista de aldosterona usado en HTA resistente", a:["espironolactona"]},
+
+{q:"Efecto adverso de espironolactona", a:["hiperkalemia"]},
+
+{q:"Caso: paciente con tos por IECA, alternativa", a:["losartan"]},
+
+{q:"Fármaco que dilata arterias y reduce resistencia periférica", a:["amlodipino"]},
+
+{q:"Efecto adverso de calcioantagonistas", a:["edema"]},
+
+{q:"Fármaco que inhibe reabsorción de sodio en túbulo distal", a:["tiazidas"]},
+
+{q:"Efecto de diuréticos en volumen sanguíneo", a:["disminuye volumen"]},
+
+{q:"Caso: paciente con insuficiencia cardiaca y HTA, fármaco útil", a:["enalapril","losartan"]},
+
+{q:"Fármaco que reduce presión al disminuir angiotensina II", a:["ieca"]},
+
+{q:"Efecto adverso grave de IECA", a:["angioedema"]},
+
+{q:"Fármaco que bloquea canales de calcio reduciendo contractilidad", a:["verapamilo"]},
+
+{q:"Beta bloqueador no selectivo", a:["propranolol"]},
+
+{q:"Fármaco que reduce presión arterial disminuyendo resistencia vascular", a:["amlodipino"]},
+
+{q:"Caso: paciente con hipokalemia por diuréticos, causa", a:["furosemida","tiazidas"]},
+
+{q:"Fármaco que aumenta excreción de sodio y agua", a:["diureticos"]},
+
+{q:"IECA que reduce remodelado cardiaco", a:["enalapril"]}
+
+];
+
+let selected = [];
+let index = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+let answered = false;
+
+function normalize(text){
+return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function startQuiz(){
+let name = document.getElementById("name").value;
+if(!name) return alert("Ingresa tu nombre");
+
+localStorage.setItem("name", name);
+
+selected = questions.sort(()=>0.5-Math.random()).slice(0,10);
+index = 0;
+score = 0;
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+loadQuestion();
+}
+
+function loadQuestion(){
+answered = false;
+timeLeft = 60;
+
+document.getElementById("answer").value="";
+document.getElementById("answer").disabled=false;
+document.getElementById("feedback").innerHTML="";
+document.getElementById("next").style.display="none";
+
+document.getElementById("progress").innerText=`Pregunta ${index+1}/10`;
+document.getElementById("question").innerText=selected[index].q;
+
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer = setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText=`⏱️ ${timeLeft}s`;
+
+if(timeLeft<=0){
+clearInterval(timer);
+handleAnswer(null,true);
+}
+},1000);
+}
+
+function handleAnswer(userAnswer, timeout=false){
+if(answered) return;
+answered = true;
+clearInterval(timer);
+
+document.getElementById("answer").disabled = true;
+
+let correctAnswers = selected[index].a.map(a=>normalize(a));
+let user = normalize(userAnswer || "");
+
+let isCorrect = correctAnswers.includes(user);
+
+let points = isCorrect ? Math.round((timeLeft/60)*10) : 0;
+score += points;
+
+let feedback = "";
+
+if(timeout){
+feedback = `❌ Tiempo agotado (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}else if(userAnswer===null){
+feedback = `❌ 0 pts<br>Respuesta: ${correctAnswers[0]}`;
+}else if(isCorrect){
+feedback = `✅ Correcto (+${points})`;
+}else{
+feedback = `❌ Incorrecto (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}
+
+document.getElementById("feedback").innerHTML=feedback;
+document.getElementById("next").style.display="block";
+}
+
+function nextQuestion(){
+index++;
+if(index<10){
+loadQuestion();
+}else{
+endQuiz();
+}
+}
+
+function endQuiz(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let name = localStorage.getItem("name");
+let record = {name, score, date:new Date().toISOString(), tema:"antihipertensivos"};
+
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+history.push(record);
+localStorage.setItem("history", JSON.stringify(history));
+
+document.getElementById("result").innerHTML = `
+<h3>🎯 Puntaje: ${score}/100</h3>
+<button onclick="location.reload()">Reintentar</button>
+`;
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("submit").addEventListener("click", ()=>handleAnswer(document.getElementById("answer").value));
+document.getElementById("skip").addEventListener("click", ()=>handleAnswer(null));
+document.getElementById("next").addEventListener("click", nextQuestion);
+
+});
+</script>
+
+</body>
+</html>
